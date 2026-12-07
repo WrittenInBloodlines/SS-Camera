@@ -99,7 +99,8 @@ private fun CameraApp() {
     var capture by remember { mutableStateOf<ImageCapture?>(null) }
     var videoCapture by remember { mutableStateOf<VideoCapture<Recorder>?>(null) }
     var camera by remember { mutableStateOf<androidx.camera.core.Camera?>(null) }
-    var flashScreen by remember { mutableStateOf(false) }
+    var frontFlashEnabled by remember { mutableStateOf(false) }
+    var flashActive by remember { mutableStateOf(false) }
     var flashTint by remember { mutableStateOf(Color.White) }
     var flashStrength by remember { mutableFloatStateOf(0.9f) }
     var backgroundTone by remember { mutableStateOf(Color(0xFF101114)) }
@@ -108,6 +109,7 @@ private fun CameraApp() {
     var permissionGranted by remember { mutableStateOf(
         ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
     ) }
+    val permissionList = if (Build.VERSION.SDK_INT >= 33) arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO, Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO) else arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO, Manifest.permission.READ_EXTERNAL_STORAGE)
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         permissionGranted = it[Manifest.permission.CAMERA] == true ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
@@ -203,7 +205,7 @@ private fun CameraApp() {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { showSettings = true }) { Icon(Icons.Default.MoreHoriz, "Gallery options", tint = muted) }
                         Spacer(Modifier.weight(1f))
-                        Button(onClick = { page = "Camera"; if (!permissionGranted) permissionLauncher.launch(arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)) },
+                        Button(onClick = { page = "Camera"; if (!permissionGranted) permissionLauncher.launch(permissionList) },
                             colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = ink), shape = RoundedCornerShape(50)) {
                             Icon(Icons.Default.PhotoCamera, null); Spacer(Modifier.width(8.dp)); Text("Camera")
                         }
@@ -248,7 +250,7 @@ private fun CameraApp() {
                             else -> Color.Transparent
                         }
                         Box(Modifier.fillMaxSize().background(tint))
-                        if (flashScreen) Box(Modifier.fillMaxSize().background(flashTint.copy(alpha = flashStrength)))
+                        if (flashActive) Box(Modifier.fillMaxSize().background(flashTint.copy(alpha = flashStrength)))
                         Column(Modifier.fillMaxSize().padding(if (landscape) 12.dp else 18.dp), verticalArrangement = Arrangement.SpaceBetween) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 IconButton(onClick = { page = "Gallery"; refreshGallery() }, modifier = Modifier.background(Color.Black.copy(alpha = controlOpacity), CircleShape)) {
@@ -304,6 +306,7 @@ private fun CameraApp() {
                                         } else {
                                             scope.launch {
                                                 if (timer > 0) { for (n in timer downTo 1) { toast = n.toString(); delay(1000) } }
+                                                if (front && frontFlashEnabled) { flashActive = true; delay(220); flashActive = false }
                                                 val total = burst.coerceIn(1, 5)
                                                 repeat(total) {
                                                     val ic = capture ?: return@launch
@@ -347,7 +350,7 @@ private fun CameraApp() {
                                 listOf(Color.White, Color(0xFFFFD6B0), Color(0xFFB7D7FF), Color(0xFFE6C5FF)).forEach { c ->
                                     Box(Modifier.size(30.dp).clip(CircleShape).background(c).clickable { flashTint = c })
                                 }
-                                FilterChip(selected = flashScreen, onClick = { flashScreen = !flashScreen }, label = { Text(if (flashScreen) "On" else "Off") })
+                                FilterChip(selected = frontFlashEnabled, onClick = { frontFlashEnabled = !frontFlashEnabled }, label = { Text(if (frontFlashEnabled) "On" else "Off") })
                             }
                             Text("Flash strength")
                             Slider(value = flashStrength, onValueChange = { flashStrength = it })
