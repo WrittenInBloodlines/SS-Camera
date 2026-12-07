@@ -79,14 +79,14 @@ private fun CameraApp() {
     val scope = rememberCoroutineScope()
     var page by remember { mutableStateOf("Gallery") }
     var media by remember { mutableStateOf(emptyList<MediaItem>()) }
-    var trashUris by remember { mutableStateOf(context.getSharedPreferences("camera_library", Context.MODE_PRIVATE).getStringSet("trash", emptySet())?.toSet() ?: emptySet()) }
+    var trashUris by remember { mutableStateOf(context.getSharedPreferences("camera_library", Context.MODE_PRIVATE).getStringSet("trash", mutableSetOf())?.toSet() ?: emptySet()) }
     var selected by remember { mutableStateOf(setOf<String>()) }
     var selecting by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var showFilters by remember { mutableStateOf(false) }
     var showAlbums by remember { mutableStateOf(false) }
     var showTrash by remember { mutableStateOf(false) }
-    var albumNames by remember { mutableStateOf(context.getSharedPreferences("camera_library", Context.MODE_PRIVATE).getStringSet("albums", emptySet())?.toList() ?: emptyList()) }
+    var albumNames by remember { mutableStateOf(context.getSharedPreferences("camera_library", Context.MODE_PRIVATE).getStringSet("albums", mutableSetOf())?.toList() ?: emptyList()) }
     var albumDialog by remember { mutableStateOf(false) }
     var albumName by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("Original") }
