@@ -129,8 +129,8 @@ private fun CameraApp() {
     var permissionGranted by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
     }
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        permissionGranted = it || ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        permissionGranted = result[Manifest.permission.CAMERA] == true || ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
     }
     val backgroundPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -271,7 +271,7 @@ private fun CameraApp() {
                             Spacer(Modifier.weight(1f))
                             Button(onClick = {
                                 page = "Camera"
-                                if (!permissionGranted) permissionLauncher.launch(Manifest.permission.CAMERA)
+                                if (!permissionGranted) permissionLauncher.launch(arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO))
                             }, colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = ink), shape = RoundedCornerShape(50)) {
                                 Icon(Icons.Default.PhotoCamera, null)
                                 Spacer(Modifier.width(8.dp))
@@ -398,7 +398,7 @@ private fun CameraApp() {
                                                         "16:9" -> android.util.Rational(16, 9)
                                                         else -> null
                                                     }
-                                                    ic.setCropAspectRatio(crop)
+                                                    ic.setCropAspectRatio(crop ?: android.util.Rational(4, 3))
                                                     repeat(burst.coerceIn(1, 5)) { index ->
                                                         capturePulse = true
                                                         delay(110)
@@ -419,7 +419,7 @@ private fun CameraApp() {
                                                 }
                                             }
                                         }) {
-                                        Icon(if (videoMode && recording) Icons.Default.Stop else if (videoMode) Icons.Default.FiberManualRecord else Icons.Default.Camera, null,
+                                        Icon(if (videoMode && recording) Icons.Default.Stop else if (videoMode) Icons.Default.FiberManualRecord else Icons.Default.PhotoCamera, null,
                                             tint = if (videoMode) Color.White else accent, modifier = Modifier.size(34.dp))
                                     }
                                     IconButton(onClick = { front = !front; cameraReady = false }) {
