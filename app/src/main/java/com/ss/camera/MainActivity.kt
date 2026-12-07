@@ -291,7 +291,7 @@ private fun CameraApp() {
                             }, modifier = Modifier.fillMaxSize())
                         } else {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Button(onClick = { permissionLauncher.launch(Manifest.permission.CAMERA) }) { Text("Allow camera access") }
+                                Button(onClick = { permissionLauncher.launch(arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)) }) { Text("Allow camera access") }
                             }
                         }
                         val tint = when (filter) {
