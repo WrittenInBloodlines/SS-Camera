@@ -93,13 +93,13 @@ private fun CameraApp() {
 
     var page by remember { mutableStateOf("Gallery") }
     var media by remember { mutableStateOf(emptyList<MediaItem>()) }
-    var trashPaths by remember { mutableStateOf(prefs.getStringSet("trash", emptySet())?.toSet() ?: emptySet()) }
+    var trashPaths by remember { mutableStateOf(prefs.getStringSet("trash", mutableSetOf())?.toSet() ?: emptySet()) }
     var selected by remember { mutableStateOf(setOf<String>()) }
     var selecting by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var showFilters by remember { mutableStateOf(false) }
     var showTrash by remember { mutableStateOf(false) }
-    var albumNames by remember { mutableStateOf(prefs.getStringSet("albums", emptySet())?.toList() ?: emptyList()) }
+    var albumNames by remember { mutableStateOf(prefs.getStringSet("albums", mutableSetOf())?.toList() ?: emptyList()) }
     var albumDialog by remember { mutableStateOf(false) }
     var albumName by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("Original") }
