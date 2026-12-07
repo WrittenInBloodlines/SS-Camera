@@ -99,6 +99,7 @@ private fun CameraApp() {
     var showSettings by remember { mutableStateOf(false) }
     var showFilters by remember { mutableStateOf(false) }
     var showTrash by remember { mutableStateOf(false) }
+    var chooseAppBackground by remember { mutableStateOf(false) }
     var albumNames by remember { mutableStateOf(prefs.getStringSet("albums", mutableSetOf())?.toList() ?: emptyList()) }
     var albumDialog by remember { mutableStateOf(false) }
     var albumName by remember { mutableStateOf("") }
@@ -489,6 +490,36 @@ private fun CameraApp() {
                 }
             }
 
+            if (chooseAppBackground) {
+                val backgroundChoices = media.filter { !it.video && !trashPaths.contains(it.file.absolutePath) }
+                AlertDialog(
+                    onDismissRequest = { chooseAppBackground = false },
+                    title = { Text("Choose S•S Gallery background") },
+                    text = {
+                        if (backgroundChoices.isEmpty()) {
+                            Text("Your S•S Camera Gallery has no photos yet.")
+                        } else {
+                            LazyVerticalGrid(columns = GridCells.Adaptive(88.dp), modifier = Modifier.heightIn(max = 360.dp)) {
+                                items(backgroundChoices, key = { it.file.absolutePath }) { item ->
+                                    AsyncImage(
+                                        model = item.uri,
+                                        contentDescription = item.name,
+                                        modifier = Modifier.padding(4.dp).aspectRatio(1f).clip(RoundedCornerShape(10.dp))
+                                            .clickable {
+                                                backgroundUri = item.uri.toString()
+                                                prefs.edit().putString("background_uri", backgroundUri).apply()
+                                                chooseAppBackground = false
+                                                showSettings = false
+                                            },
+                                        contentScale = ContentScale.Crop
+                                    )
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { chooseAppBackground = false }) { Text("Close") } }
+                )
+            }
             if (albumDialog) {
                 AlertDialog(onDismissRequest = { albumDialog = false }, title = { Text("New album") },
                     text = { OutlinedTextField(value = albumName, onValueChange = { albumName = it }, label = { Text("Album name") }) },
