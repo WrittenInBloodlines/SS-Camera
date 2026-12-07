@@ -79,13 +79,14 @@ private fun CameraApp() {
     val scope = rememberCoroutineScope()
     var page by remember { mutableStateOf("Gallery") }
     var media by remember { mutableStateOf(emptyList<MediaItem>()) }
+    var trashUris by remember { mutableStateOf(context.getSharedPreferences("camera_library", Context.MODE_PRIVATE).getStringSet("trash", emptySet())?.toSet() ?: emptySet()) }
     var selected by remember { mutableStateOf(setOf<String>()) }
     var selecting by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var showFilters by remember { mutableStateOf(false) }
     var showAlbums by remember { mutableStateOf(false) }
     var showTrash by remember { mutableStateOf(false) }
-    var albumNames by remember { mutableStateOf(listOf<String>()) }
+    var albumNames by remember { mutableStateOf(context.getSharedPreferences("camera_library", Context.MODE_PRIVATE).getStringSet("albums", emptySet())?.toList() ?: emptyList()) }
     var albumDialog by remember { mutableStateOf(false) }
     var albumName by remember { mutableStateOf("") }
     var filter by remember { mutableStateOf("Original") }
@@ -152,9 +153,16 @@ private fun CameraApp() {
                         if (selecting) {
                             TextButton(onClick = { selecting = false; selected = emptySet() }) { Text("Cancel") }
                             TextButton(onClick = {
-                                media.filter { selected.contains(it.uri) }.forEach { runCatching { context.contentResolver.delete(android.net.Uri.parse(it.uri), null, null) } }
+                                if (showTrash) trashUris = trashUris - selected else trashUris = trashUris + selected
+                                context.getSharedPreferences("camera_library", Context.MODE_PRIVATE).edit().putStringSet("trash", trashUris).apply()
                                 selecting = false; selected = emptySet(); refreshGallery()
-                            }) { Text("Delete") }
+                            }) { Text(if (showTrash) "Restore" else "Move to Trash") }
+                            if (showTrash) TextButton(onClick = {
+                                media.filter { selected.contains(it.uri) }.forEach { runCatching { context.contentResolver.delete(android.net.Uri.parse(it.uri), null, null) } }
+                                trashUris = trashUris - selected
+                                context.getSharedPreferences("camera_library", Context.MODE_PRIVATE).edit().putStringSet("trash", trashUris).apply()
+                                selecting = false; selected = emptySet(); refreshGallery()
+                            }) { Text("Delete forever") }
                         } else {
                             IconButton(onClick = { showAlbums = true }) { Icon(Icons.Default.CollectionsBookmark, "Albums", tint = accent) }
                             IconButton(onClick = { showSettings = true }) { Icon(Icons.Default.MoreHoriz, "More", tint = Color.White) }
@@ -173,7 +181,7 @@ private fun CameraApp() {
                             Text("Album groups and custom organization are coming next.", color = muted, fontSize = 12.sp)
                         }
                     } else {
-                        val visible = if (showTrash) emptyList() else media
+                        val visible = if (showTrash) media.filter { trashUris.contains(it.uri) } else media.filterNot { trashUris.contains(it.uri) }
                         if (visible.isEmpty()) {
                             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -368,7 +376,7 @@ private fun CameraApp() {
             if (albumDialog) {
                 AlertDialog(onDismissRequest = { albumDialog = false }, title = { Text("New album") },
                     text = { OutlinedTextField(value = albumName, onValueChange = { albumName = it }, label = { Text("Album name") }) },
-                    confirmButton = { TextButton(onClick = { if (albumName.isNotBlank()) albumNames = albumNames + albumName.trim(); albumName = ""; albumDialog = false }) { Text("Create") } },
+                    confirmButton = { TextButton(onClick = { if (albumName.isNotBlank()) albumNames = albumNames + albumName.trim(); context.getSharedPreferences("camera_library", Context.MODE_PRIVATE).edit().putStringSet("albums", albumNames.toSet()).apply(); albumName = ""; albumDialog = false }) { Text("Create") } },
                     dismissButton = { TextButton(onClick = { albumDialog = false }) { Text("Cancel") } })
             }
             if (toast.isNotBlank()) {
