@@ -358,6 +358,40 @@ private fun CameraApp() {
                                 Button(onClick = { permissionLauncher.launch(arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)) }) { Text("Allow camera access") }
                             }
                         }
+                        // A visible crop mask makes the selected photo format obvious in the live preview.
+                        val selectedAspect = when (ratio) {
+                            "1:1" -> 1f
+                            "9:16" -> 9f / 16f
+                            "3:4" -> 3f / 4f
+                            "16:9" -> 16f / 9f
+                            else -> null
+                        }
+                        if (selectedAspect != null && maxWidth > 0.dp && maxHeight > 0.dp) {
+                            val viewportAspect = maxWidth.value / maxHeight.value
+                            val frameWidth: androidx.compose.ui.unit.Dp
+                            val frameHeight: androidx.compose.ui.unit.Dp
+                            if (selectedAspect > viewportAspect) {
+                                frameWidth = maxWidth
+                                frameHeight = maxWidth / selectedAspect
+                            } else {
+                                frameHeight = maxHeight
+                                frameWidth = maxHeight * selectedAspect
+                            }
+                            val frameLeft = (maxWidth - frameWidth) / 2
+                            val frameTop = (maxHeight - frameHeight) / 2
+                            Box(Modifier.fillMaxSize()) {
+                                Box(Modifier.fillMaxWidth().height(frameTop).align(Alignment.TopCenter).background(Color.Black.copy(alpha = 0.76f)))
+                                Box(Modifier.fillMaxWidth().height(frameTop).align(Alignment.BottomCenter).background(Color.Black.copy(alpha = 0.76f)))
+                                Box(Modifier.width(frameLeft).fillMaxHeight().align(Alignment.CenterStart).background(Color.Black.copy(alpha = 0.76f)))
+                                Box(Modifier.width(frameLeft).fillMaxHeight().align(Alignment.CenterEnd).background(Color.Black.copy(alpha = 0.76f)))
+                                Box(
+                                    Modifier.offset(x = frameLeft, y = frameTop)
+                                        .size(frameWidth, frameHeight)
+                                        .border(3.dp, Color.Black)
+                                        .border(1.dp, Color.White.copy(alpha = 0.95f))
+                                )
+                            }
+                        }
                         val tint = when (filter) {
                             "Violet" -> Color(0xFF9B55D6).copy(alpha = 0.18f)
                             "Warm" -> Color(0xFFFFB45C).copy(alpha = 0.16f)
@@ -462,7 +496,9 @@ private fun CameraApp() {
                                                         "16:9" -> android.util.Rational(16, 9)
                                                         else -> null
                                                     }
-                                                    ic.setCropAspectRatio(crop ?: android.util.Rational(4, 3))
+                                                    if (crop != null) {
+                                                        ic.setCropAspectRatio(crop)
+                                                    }
                                                     repeat(burst.coerceIn(1, 5)) { index ->
                                                         capturePulse = true
                                                         delay(110)
