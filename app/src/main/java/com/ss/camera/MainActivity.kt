@@ -554,19 +554,80 @@ private fun CameraApp() {
                 )
             }
             if (albumDialog) {
-                AlertDialog(onDismissRequest = { albumDialog = false }, title = { Text("New album") },
-                    text = { OutlinedTextField(value = albumName, onValueChange = { albumName = it }, label = { Text("Album name") }) },
+                AlertDialog(onDismissRequest = { albumDialog = false }, title = { Text("Create album") },
+                    text = { OutlinedTextField(value = albumName, onValueChange = { albumName = it }, label = { Text("Album name") }, singleLine = true) },
                     confirmButton = {
                         TextButton(onClick = {
-                            if (albumName.isNotBlank()) {
-                                albumNames = (albumNames + albumName.trim()).distinct()
+                            val name = albumName.trim()
+                            if (name.isNotBlank() && name !in albumNames) {
+                                albumNames = (albumNames + name).sorted()
                                 prefs.edit().putStringSet("albums", albumNames.toSet()).apply()
+                                if (selected.isNotEmpty()) {
+                                    val oldItems = prefs.getStringSet("album_items_$name", emptySet()) ?: emptySet()
+                                    prefs.edit().putStringSet("album_items_$name", oldItems + selected).apply()
+                                    selecting = false
+                                    selected = emptySet()
+                                }
                             }
                             albumName = ""
                             albumDialog = false
-                        }) { Text("Create") }
+                        }) { Text(if (selected.isNotEmpty()) "Create and add selected" else "Create") }
                     },
                     dismissButton = { TextButton(onClick = { albumDialog = false }) { Text("Cancel") } })
+            }
+            if (assignAlbumDialog) {
+                AlertDialog(onDismissRequest = { assignAlbumDialog = false }, title = { Text("Add selected photos to album") },
+                    text = {
+                        if (albumNames.isEmpty()) Text("Create an album first.")
+                        else Column {
+                            albumNames.forEach { name ->
+                                TextButton(onClick = {
+                                    val oldItems = prefs.getStringSet("album_items_$name", emptySet()) ?: emptySet()
+                                    prefs.edit().putStringSet("album_items_$name", oldItems + selected).apply()
+                                    assignAlbumDialog = false
+                                    selecting = false
+                                    selected = emptySet()
+                                    activeAlbum = name
+                                    activeGroup = null
+                                }, modifier = Modifier.fillMaxWidth()) { Text(name, modifier = Modifier.fillMaxWidth()) }
+                            }
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { assignAlbumDialog = false }) { Text("Close") } },
+                    dismissButton = { TextButton(onClick = { albumName = ""; albumDialog = true; assignAlbumDialog = false }) { Text("New album") } })
+            }
+            if (groupDialog) {
+                AlertDialog(onDismissRequest = { groupDialog = false }, title = { Text("Create album group") },
+                    text = {
+                        Column {
+                            OutlinedTextField(value = groupName, onValueChange = { groupName = it }, label = { Text("Group name") }, singleLine = true)
+                            Spacer(Modifier.height(8.dp))
+                            Text("Choose albums for this group", color = muted)
+                            if (albumNames.isEmpty()) Text("Create albums first.")
+                            albumNames.forEach { name ->
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Checkbox(checked = name in groupAlbumSelection, onCheckedChange = { checked ->
+                                        groupAlbumSelection = if (checked) groupAlbumSelection + name else groupAlbumSelection - name
+                                    })
+                                    Text(name)
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            val name = groupName.trim()
+                            if (name.isNotBlank() && name !in groupNames) {
+                                groupNames = (groupNames + name).sorted()
+                                prefs.edit().putStringSet("album_groups", groupNames.toSet())
+                                    .putStringSet("group_albums_$name", groupAlbumSelection).apply()
+                            }
+                            groupName = ""
+                            groupAlbumSelection = emptySet()
+                            groupDialog = false
+                        }) { Text("Create group") }
+                    },
+                    dismissButton = { TextButton(onClick = { groupDialog = false }) { Text("Cancel") } })
             }
             if (notice.isNotBlank()) {
                 LaunchedEffect(notice) { delay(1900); notice = "" }
