@@ -221,6 +221,7 @@ private fun CameraApp() {
                                     selected = emptySet()
                                     refreshGallery()
                                 }) { Text(if (showTrash) "Restore" else "Trash") }
+                                if (!showTrash) TextButton(onClick = { assignAlbumDialog = true }) { Text("Add to album") }
                                 if (showTrash) TextButton(onClick = {
                                     media.filter { selected.contains(it.file.absolutePath) }.forEach { it.file.delete() }
                                     trashPaths = trashPaths - selected
@@ -243,11 +244,39 @@ private fun CameraApp() {
                                 IconButton(onClick = { showSettings = true }) { Icon(Icons.Default.Tune, "Settings", tint = accent) }
                             }
                         }
-                        Row(Modifier.padding(horizontal = 20.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            FilterChip(selected = !showTrash, onClick = { showTrash = false }, label = { Text("All") })
-                            FilterChip(selected = showTrash, onClick = { showTrash = true }, label = { Text("Recently Deleted") })
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FilterChip(selected = !showTrash && activeAlbum == null && activeGroup == null, onClick = { showTrash = false; activeAlbum = null; activeGroup = null }, label = { Text("All") })
+                                FilterChip(selected = showTrash, onClick = { showTrash = true; activeAlbum = null; activeGroup = null }, label = { Text("Trash") })
+                            }
+                            if (!showTrash && !selecting) {
+                                TextButton(onClick = { albumName = ""; albumDialog = true }) { Text("+ Album") }
+                                TextButton(onClick = { groupName = ""; groupAlbumSelection = emptySet(); groupDialog = true }) { Text("+ Group") }
+                            }
                         }
-                        val visible = if (showTrash) media.filter { trashPaths.contains(it.file.absolutePath) } else media.filterNot { trashPaths.contains(it.file.absolutePath) }
+                        if (!showTrash && albumNames.isNotEmpty()) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                albumNames.forEach { name -> FilterChip(selected = activeAlbum == name, onClick = { activeAlbum = if (activeAlbum == name) null else name; activeGroup = null }, label = { Text(name, maxLines = 1) }) }
+                            }
+                        }
+                        if (!showTrash && groupNames.isNotEmpty()) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                                groupNames.forEach { name -> FilterChip(selected = activeGroup == name, onClick = { activeGroup = if (activeGroup == name) null else name; activeAlbum = null }, label = { Text("▦ $name", maxLines = 1) }) }
+                            }
+                        }
+                        val visible = when {
+                            showTrash -> media.filter { trashPaths.contains(it.file.absolutePath) }
+                            activeAlbum != null -> {
+                                val paths = prefs.getStringSet("album_items_$activeAlbum", emptySet()) ?: emptySet()
+                                media.filter { it.file.absolutePath in paths && it.file.absolutePath !in trashPaths }
+                            }
+                            activeGroup != null -> {
+                                val names = prefs.getStringSet("group_albums_$activeGroup", emptySet()) ?: emptySet()
+                                val paths = names.flatMap { album -> prefs.getStringSet("album_items_$album", emptySet()) ?: emptySet() }.toSet()
+                                media.filter { it.file.absolutePath in paths && it.file.absolutePath !in trashPaths }
+                            }
+                            else -> media.filterNot { it.file.absolutePath in trashPaths }
+                        }
                         if (visible.isEmpty()) {
                             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
