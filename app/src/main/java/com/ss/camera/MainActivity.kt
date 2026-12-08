@@ -28,6 +28,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -110,6 +111,14 @@ private fun CameraApp() {
     var groupName by remember { mutableStateOf("") }
     val groupAlbumSelectionState = remember { mutableStateOf<Set<String>>(emptySet()) }
     var assignAlbumDialog by remember { mutableStateOf(false) }
+    var showAlbumEditDialog by remember { mutableStateOf(false) }
+    var editingAlbum by remember { mutableStateOf<String?>(null) }
+    var editingAlbumName by remember { mutableStateOf("") }
+    val albumEditSelectionState = remember { mutableStateOf<Set<String>>(emptySet()) }
+    var showGroupEditDialog by remember { mutableStateOf(false) }
+    var editingGroup by remember { mutableStateOf<String?>(null) }
+    var editingGroupName by remember { mutableStateOf("") }
+    val groupEditSelectionState = remember { mutableStateOf<Set<String>>(emptySet()) }
     var filter by remember { mutableStateOf("Original") }
     var ratio by remember { mutableStateOf("Full") }
     var timer by remember { mutableIntStateOf(0) }
@@ -252,6 +261,24 @@ private fun CameraApp() {
                             if (!showTrash && !selecting) {
                                 TextButton(onClick = { albumName = ""; albumDialog = true }) { Text("+ Album") }
                                 TextButton(onClick = { groupName = ""; groupAlbumSelectionState.value = emptySet(); groupDialog = true }) { Text("+ Group") }
+                            }
+                            if (!showTrash && !selecting && activeAlbum != null) {
+                                TextButton(onClick = {
+                                    val name = activeAlbum!!
+                                    editingAlbum = name
+                                    editingAlbumName = name
+                                    albumEditSelectionState.value = (prefs.getStringSet("album_items_$name", emptySet()) ?: emptySet()).toSet()
+                                    showAlbumEditDialog = true
+                                }) { Text("Edit album") }
+                            }
+                            if (!showTrash && !selecting && activeGroup != null) {
+                                TextButton(onClick = {
+                                    val name = activeGroup!!
+                                    editingGroup = name
+                                    editingGroupName = name
+                                    groupEditSelectionState.value = (prefs.getStringSet("group_albums_$name", emptySet()) ?: emptySet()).toSet()
+                                    showGroupEditDialog = true
+                                }) { Text("Edit group") }
                             }
                         }
                         if (!showTrash && albumNamesState.value.isNotEmpty()) {
@@ -595,6 +622,145 @@ private fun CameraApp() {
                     },
                     confirmButton = { TextButton(onClick = { assignAlbumDialog = false }) { Text("Close") } },
                     dismissButton = { TextButton(onClick = { albumName = ""; albumDialog = true; assignAlbumDialog = false }) { Text("New album") } })
+            }
+            if (showAlbumEditDialog) {
+                val currentAlbum = editingAlbum
+                val availableMedia = media.filterNot { trashPaths.contains(it.file.absolutePath) }
+                AlertDialog(
+                    onDismissRequest = { showAlbumEditDialog = false },
+                    title = { Text("Edit album") },
+                    text = {
+                        Column(Modifier.heightIn(max = 440.dp)) {
+                            OutlinedTextField(
+                                value = editingAlbumName,
+                                onValueChange = { editingAlbumName = it },
+                                label = { Text("Album name") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Text("Photos and videos in this album", color = muted)
+                            if (availableMedia.isEmpty()) Text("No media available.")
+                            Column(Modifier.weight(1f, fill = false).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                                availableMedia.forEach { item ->
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Checkbox(
+                                            checked = item.file.absolutePath in albumEditSelectionState.value,
+                                            onCheckedChange = { checked ->
+                                                albumEditSelectionState.value = if (checked) {
+                                                    albumEditSelectionState.value + item.file.absolutePath
+                                                } else {
+                                                    albumEditSelectionState.value - item.file.absolutePath
+                                                }
+                                            }
+                                        )
+                                        AsyncImage(
+                                            model = item.uri,
+                                            contentDescription = item.name,
+                                            modifier = Modifier.size(42.dp).clip(RoundedCornerShape(7.dp)),
+                                            contentScale = ContentScale.Crop
+                                        )
+                                        Spacer(Modifier.width(9.dp))
+                                        Text(item.name, maxLines = 1)
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            val oldName = currentAlbum
+                            val newName = editingAlbumName.trim()
+                            if (oldName != null && newName.isNotBlank() &&
+                                (newName == oldName || newName !in albumNamesState.value)
+                            ) {
+                                val updatedNames = (albumNamesState.value - oldName + newName).sorted()
+                                val editor = prefs.edit()
+                                    .putStringSet("albums", updatedNames.toSet())
+                                    .putStringSet("album_items_$newName", albumEditSelectionState.value)
+                                if (newName != oldName) {
+                                    editor.remove("album_items_$oldName")
+                                    groupNamesState.value.forEach { group ->
+                                        val members = (prefs.getStringSet("group_albums_$group", emptySet()) ?: emptySet()).toMutableSet()
+                                        if (members.remove(oldName)) {
+                                            members.add(newName)
+                                            editor.putStringSet("group_albums_$group", members)
+                                        }
+                                    }
+                                }
+                                editor.apply()
+                                albumNamesState.value = updatedNames
+                                activeAlbum = newName
+                                notice = "Album saved"
+                                showAlbumEditDialog = false
+                            } else {
+                                notice = if (newName.isBlank()) "Enter an album name" else "An album with that name already exists"
+                            }
+                        }) { Text("Save changes") }
+                    },
+                    dismissButton = { TextButton(onClick = { showAlbumEditDialog = false }) { Text("Cancel") } }
+                )
+            }
+            if (showGroupEditDialog) {
+                val currentGroup = editingGroup
+                AlertDialog(
+                    onDismissRequest = { showGroupEditDialog = false },
+                    title = { Text("Edit album group") },
+                    text = {
+                        Column(Modifier.heightIn(max = 440.dp)) {
+                            OutlinedTextField(
+                                value = editingGroupName,
+                                onValueChange = { editingGroupName = it },
+                                label = { Text("Group name") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Text("Albums in this group", color = muted)
+                            if (albumNamesState.value.isEmpty()) Text("Create albums first.")
+                            Column(Modifier.weight(1f, fill = false).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+                                albumNamesState.value.forEach { name ->
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Checkbox(
+                                            checked = name in groupEditSelectionState.value,
+                                            onCheckedChange = { checked ->
+                                                groupEditSelectionState.value = if (checked) {
+                                                    groupEditSelectionState.value + name
+                                                } else {
+                                                    groupEditSelectionState.value - name
+                                                }
+                                            }
+                                        )
+                                        Text(name)
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            val oldName = currentGroup
+                            val newName = editingGroupName.trim()
+                            if (oldName != null && newName.isNotBlank() &&
+                                (newName == oldName || newName !in groupNamesState.value)
+                            ) {
+                                val updatedNames = (groupNamesState.value - oldName + newName).sorted()
+                                val editor = prefs.edit()
+                                    .putStringSet("album_groups", updatedNames.toSet())
+                                    .putStringSet("group_albums_$newName", groupEditSelectionState.value)
+                                if (newName != oldName) editor.remove("group_albums_$oldName")
+                                editor.apply()
+                                groupNamesState.value = updatedNames
+                                activeGroup = newName
+                                notice = "Group saved"
+                                showGroupEditDialog = false
+                            } else {
+                                notice = if (newName.isBlank()) "Enter a group name" else "A group with that name already exists"
+                            }
+                        }) { Text("Save changes") }
+                    },
+                    dismissButton = { TextButton(onClick = { showGroupEditDialog = false }) { Text("Cancel") } }
+                )
             }
             if (groupDialog) {
                 AlertDialog(onDismissRequest = { groupDialog = false }, title = { Text("Create album group") },
