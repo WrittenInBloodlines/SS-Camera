@@ -251,17 +251,17 @@ private fun CameraApp() {
                             }
                             if (!showTrash && !selecting) {
                                 TextButton(onClick = { albumName = ""; albumDialog = true }) { Text("+ Album") }
-                                TextButton(onClick = { groupName = ""; groupAlbumSelection = emptySet(); groupDialog = true }) { Text("+ Group") }
+                                TextButton(onClick = { groupName = ""; groupAlbumSelectionState.value = emptySet(); groupDialog = true }) { Text("+ Group") }
                             }
                         }
-                        if (!showTrash && albumNames.isNotEmpty()) {
+                        if (!showTrash && albumNamesState.value.isNotEmpty()) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                albumNames.forEach { name -> FilterChip(selected = activeAlbum == name, onClick = { activeAlbum = if (activeAlbum == name) null else name; activeGroup = null }, label = { Text(name, maxLines = 1) }) }
+                                albumNamesState.value.forEach { name -> FilterChip(selected = activeAlbum == name, onClick = { activeAlbum = if (activeAlbum == name) null else name; activeGroup = null }, label = { Text(name, maxLines = 1) }) }
                             }
                         }
-                        if (!showTrash && groupNames.isNotEmpty()) {
+                        if (!showTrash && groupNamesState.value.isNotEmpty()) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                                groupNames.forEach { name -> FilterChip(selected = activeGroup == name, onClick = { activeGroup = if (activeGroup == name) null else name; activeAlbum = null }, label = { Text("▦ $name", maxLines = 1) }) }
+                                groupNamesState.value.forEach { name -> FilterChip(selected = activeGroup == name, onClick = { activeGroup = if (activeGroup == name) null else name; activeAlbum = null }, label = { Text("▦ $name", maxLines = 1) }) }
                             }
                         }
                         val visible = when {
@@ -559,9 +559,9 @@ private fun CameraApp() {
                     confirmButton = {
                         TextButton(onClick = {
                             val name = albumName.trim()
-                            if (name.isNotBlank() && name !in albumNames) {
-                                albumNames = (albumNames + name).sorted()
-                                prefs.edit().putStringSet("albums", albumNames.toSet()).apply()
+                            if (name.isNotBlank() && name !in albumNamesState.value) {
+                                albumNamesState.value = (albumNamesState.value + name).sorted()
+                                prefs.edit().putStringSet("albums", albumNamesState.value.toSet()).apply()
                                 if (selected.isNotEmpty()) {
                                     val oldItems = prefs.getStringSet("album_items_$name", emptySet()) ?: emptySet()
                                     prefs.edit().putStringSet("album_items_$name", oldItems + selected).apply()
@@ -578,9 +578,9 @@ private fun CameraApp() {
             if (assignAlbumDialog) {
                 AlertDialog(onDismissRequest = { assignAlbumDialog = false }, title = { Text("Add selected photos to album") },
                     text = {
-                        if (albumNames.isEmpty()) Text("Create an album first.")
+                        if (albumNamesState.value.isEmpty()) Text("Create an album first.")
                         else Column {
-                            albumNames.forEach { name ->
+                            albumNamesState.value.forEach { name ->
                                 TextButton(onClick = {
                                     val oldItems = prefs.getStringSet("album_items_$name", emptySet()) ?: emptySet()
                                     prefs.edit().putStringSet("album_items_$name", oldItems + selected).apply()
@@ -603,11 +603,11 @@ private fun CameraApp() {
                             OutlinedTextField(value = groupName, onValueChange = { groupName = it }, label = { Text("Group name") }, singleLine = true)
                             Spacer(Modifier.height(8.dp))
                             Text("Choose albums for this group", color = muted)
-                            if (albumNames.isEmpty()) Text("Create albums first.")
-                            albumNames.forEach { name ->
+                            if (albumNamesState.value.isEmpty()) Text("Create albums first.")
+                            albumNamesState.value.forEach { name ->
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Checkbox(checked = name in groupAlbumSelection, onCheckedChange = { checked ->
-                                        groupAlbumSelection = if (checked) groupAlbumSelection + name else groupAlbumSelection - name
+                                    Checkbox(checked = name in groupAlbumSelectionState.value, onCheckedChange = { checked ->
+                                        groupAlbumSelectionState.value = if (checked) groupAlbumSelectionState.value + name else groupAlbumSelectionState.value - name
                                     })
                                     Text(name)
                                 }
@@ -617,13 +617,13 @@ private fun CameraApp() {
                     confirmButton = {
                         TextButton(onClick = {
                             val name = groupName.trim()
-                            if (name.isNotBlank() && name !in groupNames) {
-                                groupNames = (groupNames + name).sorted()
-                                prefs.edit().putStringSet("album_groups", groupNames.toSet())
-                                    .putStringSet("group_albums_$name", groupAlbumSelection).apply()
+                            if (name.isNotBlank() && name !in groupNamesState.value) {
+                                groupNamesState.value = (groupNamesState.value + name).sorted()
+                                prefs.edit().putStringSet("album_groups", groupNamesState.value.toSet())
+                                    .putStringSet("group_albums_$name", groupAlbumSelectionState.value).apply()
                             }
                             groupName = ""
-                            groupAlbumSelection = emptySet()
+                            groupAlbumSelectionState.value = emptySet()
                             groupDialog = false
                         }) { Text("Create group") }
                     },
