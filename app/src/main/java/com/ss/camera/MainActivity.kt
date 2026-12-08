@@ -100,15 +100,15 @@ private fun CameraApp() {
     var showFilters by remember { mutableStateOf(false) }
     var showTrash by remember { mutableStateOf(false) }
     var chooseAppBackground by remember { mutableStateOf(false) }
-    var albumNames by remember { mutableStateOf<List<String>>(prefs.getStringSet("albums", mutableSetOf<String>())?.toList()?.sorted() ?: emptyList()) }
-    var groupNames by remember { mutableStateOf<List<String>>(prefs.getStringSet("album_groups", mutableSetOf<String>())?.toList()?.sorted() ?: emptyList()) }
+    val albumNamesState = remember { mutableStateOf(prefs.getStringSet("albums", mutableSetOf<String>())?.toList() ?: emptyList<String>()) }
+    val groupNamesState = remember { mutableStateOf(prefs.getStringSet("album_groups", mutableSetOf<String>())?.toList() ?: emptyList<String>()) }
     var activeAlbum by remember { mutableStateOf<String?>(null) }
     var activeGroup by remember { mutableStateOf<String?>(null) }
     var albumDialog by remember { mutableStateOf(false) }
     var albumName by remember { mutableStateOf("") }
     var groupDialog by remember { mutableStateOf(false) }
     var groupName by remember { mutableStateOf("") }
-    var groupAlbumSelection by remember { mutableStateOf(setOf<String>()) }
+    val groupAlbumSelectionState = remember { mutableStateOf<Set<String>>(emptySet()) }
     var assignAlbumDialog by remember { mutableStateOf(false) }
     var filter by remember { mutableStateOf("Original") }
     var ratio by remember { mutableStateOf("Full") }
