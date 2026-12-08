@@ -100,9 +100,16 @@ private fun CameraApp() {
     var showFilters by remember { mutableStateOf(false) }
     var showTrash by remember { mutableStateOf(false) }
     var chooseAppBackground by remember { mutableStateOf(false) }
-    var albumNames by remember { mutableStateOf(prefs.getStringSet("albums", mutableSetOf())?.toList() ?: emptyList()) }
+    var albumNames by remember { mutableStateOf(prefs.getStringSet("albums", mutableSetOf())?.toList()?.sorted() ?: emptyList()) }
+    var groupNames by remember { mutableStateOf(prefs.getStringSet("album_groups", mutableSetOf())?.toList()?.sorted() ?: emptyList()) }
+    var activeAlbum by remember { mutableStateOf<String?>(null) }
+    var activeGroup by remember { mutableStateOf<String?>(null) }
     var albumDialog by remember { mutableStateOf(false) }
     var albumName by remember { mutableStateOf("") }
+    var groupDialog by remember { mutableStateOf(false) }
+    var groupName by remember { mutableStateOf("") }
+    var groupAlbumSelection by remember { mutableStateOf(setOf<String>()) }
+    var assignAlbumDialog by remember { mutableStateOf(false) }
     var filter by remember { mutableStateOf("Original") }
     var ratio by remember { mutableStateOf("Full") }
     var timer by remember { mutableIntStateOf(0) }
@@ -350,9 +357,9 @@ private fun CameraApp() {
                                     IconButton(onClick = { page = "Gallery"; refreshGallery() }) {
                                         Icon(Icons.Default.PhotoLibrary, "Open private gallery", tint = Color.White, modifier = Modifier.size(27.dp))
                                     }
-                                    Box(Modifier.size(76.dp).graphicsLayer(scaleX = scale, scaleY = scale).clip(CircleShape)
-                                        .background(Color.White).padding(6.dp).clip(CircleShape)
-                                        .background(if (videoMode && recording) Color.Red else if (videoMode) Color.Red.copy(alpha = 0.88f) else ink)
+                                    Box(Modifier.size(76.dp).graphicsLayer(scaleX = scale, scaleY = scale)
+                                        .clip(CircleShape)
+                                        .background(if (videoMode && recording) Color.Red else if (videoMode) Color.Red.copy(alpha = 0.88f) else Color.White)
                                         .clickable(enabled = cameraReady && (!recording || videoMode)) {
                                             if (videoMode) {
                                                 if (recording) {
@@ -419,10 +426,7 @@ private fun CameraApp() {
                                                     }
                                                 }
                                             }
-                                        }) {
-                                        Icon(if (videoMode && recording) Icons.Default.Stop else if (videoMode) Icons.Default.FiberManualRecord else Icons.Default.PhotoCamera, null,
-                                            tint = if (videoMode) Color.White else accent, modifier = Modifier.size(34.dp))
-                                    }
+                                        }) { }
                                     IconButton(onClick = { front = !front; cameraReady = false }) {
                                         Icon(Icons.Default.Cameraswitch, "Switch camera", tint = Color.White, modifier = Modifier.size(27.dp))
                                     }
