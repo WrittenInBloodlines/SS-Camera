@@ -100,8 +100,8 @@ private fun CameraApp() {
     var showFilters by remember { mutableStateOf(false) }
     var showTrash by remember { mutableStateOf(false) }
     var chooseAppBackground by remember { mutableStateOf(false) }
-    var albumNames by remember { mutableStateOf(prefs.getStringSet("albums", mutableSetOf())?.toList()?.sorted() ?: emptyList()) }
-    var groupNames by remember { mutableStateOf(prefs.getStringSet("album_groups", mutableSetOf())?.toList()?.sorted() ?: emptyList()) }
+    var albumNames by remember { mutableStateOf<List<String>>(prefs.getStringSet("albums", mutableSetOf<String>())?.toList()?.sorted() ?: emptyList()) }
+    var groupNames by remember { mutableStateOf<List<String>>(prefs.getStringSet("album_groups", mutableSetOf<String>())?.toList()?.sorted() ?: emptyList()) }
     var activeAlbum by remember { mutableStateOf<String?>(null) }
     var activeGroup by remember { mutableStateOf<String?>(null) }
     var albumDialog by remember { mutableStateOf(false) }
